@@ -135,24 +135,35 @@ describe("record creation", () => {
   });
 });
 describe("private content locking", () => {
-  it("locks both record and letter content when the window loses focus", async () => {
+  it("keeps record and letter content visible when the window loses focus", async () => {
     render(<Workspace session={session} />);
     await waitFor(() =>
       expect(screen.queryByText("Loading your vault…")).toBeNull(),
     );
-    fireEvent.click(within(screen.getByRole("navigation", {name:"Main navigation"})).getByRole("button", {name:/Vault/}));
     fireEvent.click(
-      within(screen.getByRole("table")).getByRole("button", { name: "Insurance" }),
+      within(
+        screen.getByRole("navigation", { name: "Main navigation" }),
+      ).getByRole("button", { name: /Vault/ }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("table")).getByRole("button", {
+        name: "Insurance",
+      }),
     );
     fireEvent.change(screen.getByLabelText("Vault secret"), {
       target: { value: "my test vault secret" },
     });
     fireEvent.click(screen.getByText("Unlock privately"));
     expect(await screen.findByText("Private detail")).toBeTruthy();
+    // Focus loss no longer hides private content
     fireEvent.blur(window);
-    expect(screen.queryByText("Private detail")).toBeNull();
-    expect(screen.getByLabelText("Vault secret").value).toBe("");
-    fireEvent.click(within(screen.getByRole("navigation", {name:"Main navigation"})).getByRole("button", {name:"Tasks"}));
+    expect(screen.queryByText("Private detail")).toBeTruthy();
+    expect(screen.queryByLabelText("Vault secret")).toBeNull();
+    fireEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Main navigation" }),
+      ).getByRole("button", { name: "Tasks" }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: /A private letter.*Personal letter/ }),
     );
@@ -161,8 +172,9 @@ describe("private content locking", () => {
     });
     fireEvent.click(screen.getByText("Unlock privately"));
     expect(await screen.findByText("Private letter text")).toBeTruthy();
+    // Focus loss no longer hides private content
     fireEvent.blur(window);
-    expect(screen.queryByText("Private letter text")).toBeNull();
+    expect(screen.queryByText("Private letter text")).toBeTruthy();
   });
   it("does not display a late decryption result after switching records", async () => {
     let finish;
@@ -218,9 +230,15 @@ it("shows data loading errors with a retry instead of implying an empty vault", 
     "textContent",
     expect.stringContaining("Family: Connection failed"),
   );
-  expect(screen.getByRole("alert").textContent).toContain("totals may be incomplete");
+  expect(screen.getByRole("alert").textContent).toContain(
+    "totals may be incomplete",
+  );
   let finishRetry;
-  familyService.listMembers.mockReturnValueOnce(new Promise(resolve => { finishRetry = resolve; }));
+  familyService.listMembers.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishRetry = resolve;
+    }),
+  );
   fireEvent.click(screen.getByText("Try again"));
   expect(screen.getByRole("button", { name: "Retrying…" }).disabled).toBe(true);
   finishRetry({ data: [] });
