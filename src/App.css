@@ -167,7 +167,7 @@
 
   &::before,
   &::after {
-    content: '';
+    content: "";
     position: absolute;
     top: -4.5px;
     border: 5px solid transparent;
@@ -181,4 +181,26 @@
     right: 0;
     border-right-color: var(--border);
   }
+}
+
+/* Fix for auth page text overlap */
+.auth-story {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100vh;
+  padding: 4rem 2rem;
+  box-sizing: border-box;
+}
+
+.auth-story-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.auth-footer {
+  margin-top: auto;
+  padding-top: 2rem;
 }
