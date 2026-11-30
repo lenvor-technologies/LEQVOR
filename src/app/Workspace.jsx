@@ -114,6 +114,38 @@ export default function Workspace({ session, demo = false }) {
     window.scrollTo(0, 0);
   }
 
+  // --- TIME-BASED LOCK: Locks vault after 5 minutes of inactivity/absence ---
+  useEffect(() => {
+    let lockTimer;
+    // Set your desired time limit here (5 minutes = 5 * 60 * 1000 milliseconds)
+    const LOCK_DELAY_MS = 5 * 60 * 1000;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        // Start the timer when the tab is hidden or file picker opens
+        lockTimer = setTimeout(() => {
+          if (vaultContext) {
+            vaultContext.lock();
+          } else {
+            setEpoch((e) => e + 1);
+            setModal(null);
+          }
+        }, LOCK_DELAY_MS);
+      } else {
+        // If the user returns before the timer finishes, cancel the lock
+        clearTimeout(lockTimer);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    // Cleanup listener and timer when component unmounts
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      clearTimeout(lockTimer);
+    };
+  }, [vaultContext]);
+
   useEffect(() => {
     const pop = () => {
       setPath(pathNow());
@@ -162,8 +194,6 @@ export default function Workspace({ session, demo = false }) {
       alive = false;
     };
   }, [demo, refresh, vaultContext]);
-
-  
 
   // Fetch subscription status to show read-only banner
   useEffect(() => {
