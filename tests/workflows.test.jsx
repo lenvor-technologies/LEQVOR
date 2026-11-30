@@ -140,9 +140,15 @@ describe("private content locking", () => {
     await waitFor(() =>
       expect(screen.queryByText("Loading your vault…")).toBeNull(),
     );
-    fireEvent.click(within(screen.getByRole("navigation", {name:"Main navigation"})).getByRole("button", {name:/Vault/}));
     fireEvent.click(
-      within(screen.getByRole("table")).getByRole("button", { name: "Insurance" }),
+      within(
+        screen.getByRole("navigation", { name: "Main navigation" }),
+      ).getByRole("button", { name: /Vault/ }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("table")).getByRole("button", {
+        name: "Insurance",
+      }),
     );
     fireEvent.change(screen.getByLabelText("Vault secret"), {
       target: { value: "my test vault secret" },
@@ -152,8 +158,12 @@ describe("private content locking", () => {
     // Focus loss no longer hides private content
     fireEvent.blur(window);
     expect(screen.queryByText("Private detail")).toBeTruthy();
-    expect(screen.getByLabelText("Vault secret").value).toBe("");
-    fireEvent.click(within(screen.getByRole("navigation", {name:"Main navigation"})).getByRole("button", {name:"Tasks"}));
+    expect(screen.queryByLabelText("Vault secret")).toBeNull();
+    fireEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Main navigation" }),
+      ).getByRole("button", { name: "Tasks" }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: /A private letter.*Personal letter/ }),
     );
@@ -219,9 +229,15 @@ it("shows data loading errors with a retry instead of implying an empty vault", 
     "textContent",
     expect.stringContaining("Family: Connection failed"),
   );
-  expect(screen.getByRole("alert").textContent).toContain("totals may be incomplete");
+  expect(screen.getByRole("alert").textContent).toContain(
+    "totals may be incomplete",
+  );
   let finishRetry;
-  familyService.listMembers.mockReturnValueOnce(new Promise(resolve => { finishRetry = resolve; }));
+  familyService.listMembers.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishRetry = resolve;
+    }),
+  );
   fireEvent.click(screen.getByText("Try again"));
   expect(screen.getByRole("button", { name: "Retrying…" }).disabled).toBe(true);
   finishRetry({ data: [] });
