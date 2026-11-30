@@ -218,21 +218,15 @@ it("cancels an unlock interrupted by focus loss and permits a fresh retry", asyn
   expect(
     screen.getByRole("button", { name: "Recover using 24 words" }).disabled,
   ).toBe(true);
-  // Focus loss no longer cancels the unlock
+  // Focus loss no longer cancels the unlock or hides the UI
   finish({});
   await screen.findByText("Unlocked workspace");
   expect(screen.queryByLabelText("Vault password")).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
-  fireEvent.change(screen.getByLabelText("Vault password"), {
-    target: { value: "synthetic password" },
-  });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Unlock vault", exact: true }),
-  );
-  await screen.findByText("Unlocked workspace");
+
   fireEvent.blur(window);
-  await screen.findByText(/this window lost focus/);
-  expect(screen.queryByText("Unlocked workspace")).toBeNull();
+  expect(screen.queryByText(/this window lost focus/)).toBeNull();
+  expect(screen.queryByText("Unlocked workspace")).toBeTruthy();
 });
 
 it("clears a failed unlock secret without exposing the underlying error", async () => {

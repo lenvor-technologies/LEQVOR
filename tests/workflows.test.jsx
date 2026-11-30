@@ -135,7 +135,7 @@ describe("record creation", () => {
   });
 });
 describe("private content locking", () => {
-  it("locks both record and letter content when the window loses focus", async () => {
+  it("keeps record and letter content visible when the window loses focus", async () => {
     render(<Workspace session={session} />);
     await waitFor(() =>
       expect(screen.queryByText("Loading your vault…")).toBeNull(),
@@ -172,8 +172,9 @@ describe("private content locking", () => {
     });
     fireEvent.click(screen.getByText("Unlock privately"));
     expect(await screen.findByText("Private letter text")).toBeTruthy();
+    // Focus loss no longer hides private content
     fireEvent.blur(window);
-    expect(screen.queryByText("Private letter text")).toBeNull();
+    expect(screen.queryByText("Private letter text")).toBeTruthy();
   });
   it("does not display a late decryption result after switching records", async () => {
     let finish;
