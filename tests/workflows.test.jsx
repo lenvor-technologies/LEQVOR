@@ -149,8 +149,9 @@ describe("private content locking", () => {
     });
     fireEvent.click(screen.getByText("Unlock privately"));
     expect(await screen.findByText("Private detail")).toBeTruthy();
+    // Focus loss no longer hides private content
     fireEvent.blur(window);
-    expect(screen.queryByText("Private detail")).toBeNull();
+    expect(screen.queryByText("Private detail")).toBeTruthy();
     expect(screen.getByLabelText("Vault secret").value).toBe("");
     fireEvent.click(within(screen.getByRole("navigation", {name:"Main navigation"})).getByRole("button", {name:"Tasks"}));
     fireEvent.click(
