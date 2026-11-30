@@ -163,27 +163,7 @@ export default function Workspace({ session, demo = false }) {
     };
   }, [demo, refresh, vaultContext]);
 
-  // --- BUG FIX: Removed 'blur' listener so file picker doesn't lock vault ---
-  useEffect(() => {
-    const lock = () => {
-      setEpoch((e) => e + 1);
-      setModal(null);
-    };
-    const hidden = () => {
-      if (document.visibilityState === "hidden") lock();
-    };
-    const key = (e) => {
-      if (e.key === "Escape") lock();
-    };
-
-    document.addEventListener("visibilitychange", hidden);
-    window.addEventListener("keydown", key);
-
-    return () => {
-      document.removeEventListener("visibilitychange", hidden);
-      window.removeEventListener("keydown", key);
-    };
-  }, []);
+  
 
   // Fetch subscription status to show read-only banner
   useEffect(() => {
@@ -231,12 +211,6 @@ export default function Workspace({ session, demo = false }) {
     return false;
   })();
 
-  // Gatekeeper: If user is read-only, kick them out of the "New Record" flow immediately
-  useEffect(() => {
-    if (isReadOnly && window.location.pathname.includes("/vault/new")) {
-      window.location.href = "/app/vault";
-    }
-  }, [isReadOnly]);
   const notify = (text) => setToast(text),
     pct = demo ? 83 : assessReadiness(records, reviewNow, people).percent,
     active =
