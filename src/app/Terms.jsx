@@ -11,7 +11,7 @@ export default function Terms() {
     >
       <h1>Terms of Use</h1>
       <p>
-        <em>Last Updated: November 14, 2026</em>
+        <em>Last Updated: December 1, 2026</em>
       </p>
 
       <h2>1. Free Pilot Status</h2>
@@ -32,6 +32,18 @@ export default function Terms() {
         You may request the immediate deletion of your account and all
         associated data by emailing shounakzade@gmail.com.
       </p>
+
+      <a
+        href="/"
+        style={{
+          marginTop: "40px",
+          display: "inline-block",
+          textDecoration: "none",
+          color: "var(--accent)",
+        }}
+      >
+        ← Back to Home
+      </a>
     </div>
   );
 }

@@ -11,7 +11,7 @@ export default function Privacy() {
     >
       <h1>Privacy Policy</h1>
       <p>
-        <em>Last Updated: November 14, 2026</em>
+        <em>Last Updated: December 1, 2026</em>
       </p>
 
       <h2>1. Pilot Program Notice</h2>
@@ -34,12 +34,32 @@ export default function Privacy() {
         </li>
       </ul>
 
-      <h2>3. Data Retention and Deletion</h2>
+      <h2>3. Data Security</h2>
+      <p>
+        LEQVOR is built with a "private by design" architecture. Your vault
+        contents are encrypted locally on your device using your unique vault
+        secret before they are ever sent to our servers. We do not have access
+        to your unencrypted data.
+      </p>
+
+      <h2>4. Data Retention and Deletion</h2>
       <p>
         You retain full ownership of your data. You may request the immediate
         and permanent deletion of your account and all associated data at any
         time by emailing shounakzade@gmail.com.
       </p>
+
+      <a
+        href="/"
+        style={{
+          marginTop: "40px",
+          display: "inline-block",
+          textDecoration: "none",
+          color: "var(--accent)",
+        }}
+      >
+        ← Back to Home
+      </a>
     </div>
   );
 }
