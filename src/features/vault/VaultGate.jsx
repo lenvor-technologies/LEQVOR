@@ -58,7 +58,6 @@ export default function VaultGate({ session, children }) {
 
   useEffect(() => {
     const c = controller.current;
-    // Keep the live counter; a numeric snapshot could restore an old generation.
     const operationGeneration = generation;
     const off = c.subscribe(() => {
       unlockForm.current?.reset();
@@ -66,31 +65,39 @@ export default function VaultGate({ session, children }) {
       setUnlocked(false);
       setPhrase("");
     });
-    const hidden = () => {
-      if (document.visibilityState !== "visible") {
-        setLockNotice(
-          "Your vault locked because the app moved to the background. Return here and unlock to continue.",
-        );
-        generation.current++;
-        c.lock();
+
+    // --- TIME-BASED LOCK: 5 minutes, instead of instant lock on file picker ---
+    let lockTimer;
+    const LOCK_DELAY_MS = 5 * 60 * 1000;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        lockTimer = setTimeout(() => {
+          setLockNotice(
+            "Your vault locked due to inactivity. Return here and unlock to continue.",
+          );
+          generation.current++;
+          c.lock();
+        }, LOCK_DELAY_MS);
+      } else {
+        clearTimeout(lockTimer);
       }
     };
+
     const touch = () => c.touch();
 
-    // --- BUG FIX: REMOVED 'blur' listener ---
-    // This prevents the vault from locking when the OS file picker opens.
-    // The 'visibilitychange' listener is still active to lock if the tab is minimized/switched.
-
-    document.addEventListener("visibilitychange", hidden);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pointerdown", touch);
     window.addEventListener("keydown", touch);
+
     return () => {
       operationGeneration.current++;
       off();
       c.dispose();
-      document.removeEventListener("visibilitychange", hidden);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pointerdown", touch);
       window.removeEventListener("keydown", touch);
+      clearTimeout(lockTimer);
     };
   }, []);
 
