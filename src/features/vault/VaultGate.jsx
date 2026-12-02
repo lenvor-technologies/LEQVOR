@@ -66,7 +66,6 @@ export default function VaultGate({ session, children }) {
       setPhrase("");
     });
 
-    // --- TIME-BASED LOCK: 5 minutes, instead of instant lock on file picker ---
     let lockTimer;
     const LOCK_DELAY_MS = 5 * 60 * 1000;
 
