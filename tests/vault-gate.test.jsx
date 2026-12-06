@@ -39,6 +39,7 @@ import Workspace from "../src/app/Workspace";
 import ScreenBoundary from "../src/components/ui/ScreenBoundary";
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
@@ -227,6 +228,54 @@ it("cancels an unlock interrupted by focus loss and permits a fresh retry", asyn
   fireEvent.blur(window);
   expect(screen.queryByText(/this window lost focus/)).toBeNull();
   expect(screen.queryByText("Unlocked workspace")).toBeTruthy();
+});
+
+it("keeps a vault open for five background minutes, then locks it", async () => {
+  mocks.db.vault.mockResolvedValue({ id: "vault", owner_id: "owner" });
+  mocks.unlock.mockResolvedValue({});
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: "visible",
+  });
+  render(
+    <VaultGate session={{ user: { id: "owner" } }}>
+      <div>Unlocked workspace</div>
+    </VaultGate>,
+  );
+  fireEvent.change(await screen.findByLabelText("Vault password"), {
+    target: { value: "synthetic password" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Unlock vault", exact: true }));
+  await screen.findByText("Unlocked workspace");
+  vi.useFakeTimers();
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: "hidden",
+  });
+  act(() => document.dispatchEvent(new Event("visibilitychange")));
+  act(() => vi.advanceTimersByTime(5 * 60 * 1000 - 1));
+  expect(screen.getByText("Unlocked workspace")).toBeTruthy();
+  act(() => vi.advanceTimersByTime(1));
+  expect(screen.getByRole("button", { name: "Unlock vault", exact: true })).toBeTruthy();
+  expect(screen.getByText(/locked after five minutes in the background/)).toBeTruthy();
+});
+
+it("cancels the background grace timer when the user returns in time", async () => {
+  mocks.db.vault.mockResolvedValue({ id: "vault", owner_id: "owner" });
+  mocks.unlock.mockResolvedValue({});
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+  render(<VaultGate session={{ user: { id: "owner" } }}><div>Unlocked workspace</div></VaultGate>);
+  fireEvent.change(await screen.findByLabelText("Vault password"), { target: { value: "synthetic password" } });
+  fireEvent.click(screen.getByRole("button", { name: "Unlock vault", exact: true }));
+  await screen.findByText("Unlocked workspace");
+  vi.useFakeTimers();
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+  act(() => document.dispatchEvent(new Event("visibilitychange")));
+  act(() => vi.advanceTimersByTime(4 * 60 * 1000));
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+  act(() => document.dispatchEvent(new Event("visibilitychange")));
+  act(() => vi.advanceTimersByTime(60 * 1000));
+  expect(screen.getByText("Unlocked workspace")).toBeTruthy();
 });
 
 it("clears a failed unlock secret without exposing the underlying error", async () => {

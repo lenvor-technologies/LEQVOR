@@ -14,6 +14,8 @@ import { Button, Card } from "../../components/ui/Primitives";
 import SecureEntryFrame from "../../components/security/SecureEntryFrame";
 import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from "../../lib/passwordPolicy";
 
+const BACKGROUND_GRACE_MS = 5 * 60 * 1000;
+
 export default function VaultGate({ session, children }) {
   const [vault, setVault] = useState(null),
     [loading, setLoading] = useState(true),
@@ -28,7 +30,8 @@ export default function VaultGate({ session, children }) {
     [retry, setRetry] = useState(0);
   const controller = useRef(null),
     generation = useRef(0),
-    unlockForm = useRef(null);
+    unlockForm = useRef(null),
+    backgroundTimer = useRef(null);
   if (!controller.current) controller.current = new VaultSession();
 
   useEffect(() => {
@@ -58,29 +61,36 @@ export default function VaultGate({ session, children }) {
 
   useEffect(() => {
     const c = controller.current;
+    const clearBackgroundTimer = () => {
+      window.clearTimeout(backgroundTimer.current);
+      backgroundTimer.current = null;
+    };
     const operationGeneration = generation;
     const off = c.subscribe(() => {
+      clearBackgroundTimer();
       unlockForm.current?.reset();
       generation.current++;
       setUnlocked(false);
       setPhrase("");
     });
 
-    let lockTimer;
-    const LOCK_DELAY_MS = 5 * 60 * 1000;
-
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        lockTimer = setTimeout(() => {
-          setLockNotice(
-            "Your vault locked due to inactivity. Return here and unlock to continue.",
-          );
-          generation.current++;
-          c.lock();
-        }, LOCK_DELAY_MS);
-      } else {
-        clearTimeout(lockTimer);
+      if (document.visibilityState === "visible") {
+        clearBackgroundTimer();
+        c.touch();
+        return;
       }
+      if (!c.unlocked || backgroundTimer.current) return;
+      // Native file chooser dialogs can blur a window. Only a true background period starts this grace timer.
+      backgroundTimer.current = window.setTimeout(() => {
+        backgroundTimer.current = null;
+        if (!c.unlocked) return;
+        setLockNotice(
+          "Your vault locked after five minutes in the background. Unlock it to continue.",
+        );
+        c.lock();
+      }, BACKGROUND_GRACE_MS);
+      c.touch();
     };
 
     const touch = () => c.touch();
@@ -92,11 +102,11 @@ export default function VaultGate({ session, children }) {
     return () => {
       operationGeneration.current++;
       off();
+      clearBackgroundTimer();
       c.dispose();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pointerdown", touch);
       window.removeEventListener("keydown", touch);
-      clearTimeout(lockTimer);
     };
   }, []);
 
