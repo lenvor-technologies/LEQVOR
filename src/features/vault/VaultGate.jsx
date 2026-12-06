@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react"; // Added useMemo
 import { VaultContext } from "./VaultContext";
 import { VaultSession } from "../../modules/security/VaultSession";
 import { V5VaultService } from "../../modules/vault/V5VaultService";
@@ -123,8 +123,6 @@ export default function VaultGate({ session, children }) {
     try {
       let current = vault;
       if (current) {
-        // Another device may have legitimately replaced the password wrapper.
-        // Read ciphertext again; never reset a password or reuse a stale wrapper.
         const latest = await DatabaseProvider.vault(session.user.id);
         if (version !== generation.current) throw new Error("Session changed.");
         if (
@@ -209,21 +207,31 @@ export default function VaultGate({ session, children }) {
     }
   }
 
+  // FIX: Memoize the service so it isn't destroyed and recreated on every render
+  const service = useMemo(
+    () => (vault ? new V5VaultService(controller.current, vault) : null),
+    [vault],
+  );
+
+  // FIX: Memoize the context value to prevent unnecessary re-renders of children during upload
+  const contextValue = useMemo(
+    () => ({
+      controller: controller.current,
+      vault,
+      service,
+      lock: () => controller.current.lock(),
+      purge: async () => {
+        controller.current.lock();
+        await AuthProvider.signOut();
+      },
+      setVault,
+    }),
+    [vault, service],
+  );
+
   if (unlocked && vault)
     return (
-      <VaultContext.Provider
-        value={{
-          controller: controller.current,
-          vault,
-          service: new V5VaultService(controller.current, vault),
-          lock: () => controller.current.lock(),
-          purge: async () => {
-            controller.current.lock();
-            await AuthProvider.signOut();
-          },
-          setVault,
-        }}
-      >
+      <VaultContext.Provider value={contextValue}>
         {children}
       </VaultContext.Provider>
     );
